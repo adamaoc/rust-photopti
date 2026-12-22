@@ -1,0 +1,37 @@
+[package]
+name = "rust-photopti"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "accesskit"] }
+fast_image_resize = "6.2.0"
+img-parts = "0.4.2"
+libc = "0.2"
+libwebp-sys = "0.14.5"
+mozjpeg = "0.10.13"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSColorSpace", "NSResponder", "NSWindow"] }
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
+objc2-image-io = "0.3.2"
+ravif = { version = "0.13", default-features = false, features = ["asm", "threading"] }
+rfd = "0.18.0"
+rgb = "0.8.53"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+winit = { version = "0.30.13", default-features = false }
+
+# Photo work is slow without optimisation, so dependencies are always optimised.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = true
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", default-features = false, features = ["eframe"] }
