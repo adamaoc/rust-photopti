@@ -1,5 +1,6 @@
 //! The running app: connects the session, the background workers and the window.
 
+pub mod colors;
 pub mod finder;
 mod pictures;
 mod session;

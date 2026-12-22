@@ -20,12 +20,14 @@ the same features and a new design. Mac only: macOS decodes the images.
 
 | Path | Holds |
 |------|-------|
-| `src/imaging/` | One image: decode, resize, encode, metadata. All `unsafe` is here or in `finder.rs` |
-| `src/batch/` | Many images: threads, output names, cancelling, the cover |
+| `src/imaging/` | One image: decode, resize, encode, metadata. `unsafe` is only here, in `app/finder.rs` and in `memory.rs` |
+| `src/batch/` | Many images: threads, output names, cancelling, the cover. `budget.rs` limits memory |
+| `src/memory.rs` | The allocator. Gives large photo buffers straight back to macOS |
 | `src/crop.rs` | Cover crop rules, in percentages of the photo |
 | `src/app/session.rs` | What is loaded and chosen, and the rules about it. No drawing |
 | `src/app/workers.rs` | Background threads. They report back with `Message` |
 | `src/app/finder.rs` | Receives files from Finder and the Dock |
+| `src/app/colors.rs` | Tells macOS the window is sRGB. Without it photos look too vivid |
 | `src/app/pictures.rs` | Thumbnails and photo sizes, loaded as they scroll into view |
 | `src/ui/` | Drawing. Returns `Action`s and never does slow work |
 | `src/ui/theme.rs` | Every colour, font and spacing value |

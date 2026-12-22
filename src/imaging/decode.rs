@@ -128,6 +128,20 @@ impl Source {
         Ok(bitmap)
     }
 
+    /// Roughly how many bytes [`Self::decode`] needs at its peak, for macOS's
+    /// reader and our copy together. Measured per pixel: about 10 bytes for
+    /// JPEG, 17 for a 24-megapixel HEIC and 13 for a 48-megapixel one.
+    pub fn decoding_bytes(&self, scale: f64) -> u64 {
+        let pixels = u64::from(self.raw_width) * u64::from(self.raw_height);
+        let factor = self.subsample_factor(scale).unwrap_or(1) as u64;
+        let per_pixel = match self.type_id().as_str() {
+            "public.jpeg" => 10,
+            _ if pixels > 40_000_000 => 13,
+            _ => 17,
+        };
+        pixels / (factor * factor) * per_pixel
+    }
+
     fn subsample_factor(&self, scale: f64) -> Option<i32> {
         if self.type_id() != "public.jpeg" {
             return None;

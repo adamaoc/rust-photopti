@@ -1,5 +1,6 @@
 //! Runs a batch: resizes every photo, then makes the cover image.
 
+mod budget;
 mod naming;
 
 use std::fs::{self, OpenOptions};
@@ -12,8 +13,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use crate::crop::CoverCrop;
 use crate::imaging::{self, ImageError, Output, Resize};
 use crate::sources;
+use budget::Budget;
 use naming::Destinations;
 pub use naming::clean_name;
+
+/// Enough for eight 12-megapixel JPEGs or two 48-megapixel HEICs at once. More
+/// would gain little speed, and eight of those HEICs would need almost 5 GB.
+const MEMORY_BUDGET: u64 = 1_300_000_000;
 
 #[derive(Clone, Debug)]
 pub struct Batch {
@@ -193,8 +199,7 @@ fn output_base(batch: &Batch) -> Result<PathBuf, ImageError> {
     }
 }
 
-/// Leaves a core free for the window. The cap limits memory, because each
-/// photo in progress holds all of its pixels.
+/// Leaves a core free for the window. More than eight gains little.
 fn worker_count() -> usize {
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
     cores.saturating_sub(1).clamp(1, 8)
@@ -207,6 +212,8 @@ fn run_jobs(
     on_progress: &(dyn Fn(Progress) + Sync),
 ) -> (Tally, usize) {
     let next = AtomicUsize::new(0);
+    let started = AtomicUsize::new(0);
+    let budget = Budget::new(MEMORY_BUDGET);
     let tally = Mutex::new(Tally::default());
     std::thread::scope(|scope| {
         for _ in 0..worker_count().min(jobs.len()) {
@@ -214,7 +221,14 @@ fn run_jobs(
                 while !cancel.load(Ordering::Relaxed) {
                     let index = next.fetch_add(1, Ordering::Relaxed);
                     let Some(job) = jobs.get(index) else { break };
+                    let share = budget.take(imaging::memory_needed(job.source, batch.resize));
+                    // The wait can be long enough for the user to cancel.
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    started.fetch_add(1, Ordering::Relaxed);
                     let result = process(batch, job);
+                    drop(share);
                     let ok = result.is_ok();
                     let mut tally = tally.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     match result {
@@ -244,8 +258,7 @@ fn run_jobs(
             });
         }
     });
-    let started = next.into_inner().min(jobs.len());
-    (tally.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner()), started)
+    (tally.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner()), started.into_inner())
 }
 
 fn process(batch: &Batch, job: &Job) -> Result<(u64, u64), ImageError> {

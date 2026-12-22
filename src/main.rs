@@ -1,6 +1,6 @@
 use eframe::UserEvent;
 use eframe::egui::ViewportBuilder;
-use rust_photopti::app::{App, finder};
+use rust_photopti::app::{App, colors, finder};
 use rust_photopti::settings::SettingsFile;
 use winit::event_loop::EventLoop;
 
@@ -22,6 +22,7 @@ fn main() -> eframe::Result {
         "Rust-Photopti",
         options,
         Box::new(|creation| {
+            colors::use_srgb();
             finder::connect(&creation.egui_ctx);
             let mut app = App::new(&creation.egui_ctx, SettingsFile::in_library());
             app.add(inputs);

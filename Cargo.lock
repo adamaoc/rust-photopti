@@ -2668,6 +2668,7 @@ dependencies = [
  "egui_kittest",
  "fast_image_resize",
  "img-parts",
+ "libc",
  "libwebp-sys",
  "mozjpeg",
  "objc2 0.6.5",

@@ -94,6 +94,14 @@ pub fn read_preview(path: &Path, max_side: u32) -> Result<Bitmap, ImageError> {
     Source::open(path)?.preview(max_side)
 }
 
+/// Roughly how much memory [`convert`] needs. Zero when the file cannot be read.
+pub fn memory_needed(path: &Path, resize: Resize) -> u64 {
+    Source::open(path).map_or(0, |source| {
+        let width = source.size().0;
+        source.decoding_bytes(f64::from(resize.target_width(width)) / f64::from(width))
+    })
+}
+
 /// Resizes a photo and returns the finished file's bytes.
 pub fn convert(path: &Path, resize: Resize, output: &Output) -> Result<Vec<u8>, ImageError> {
     let source = Source::open(path)?;
