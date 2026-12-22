@@ -1,7 +1,7 @@
 //! Decoding through ImageIO, the macOS system image reader.
 
 use std::ffi::c_void;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use objc2_core_foundation::{
     CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CFURL, CGAffineTransform,
@@ -18,7 +18,7 @@ use objc2_image_io::{
     kCGImageSourceShouldCache, kCGImageSourceSubsampleFactor, kCGImageSourceThumbnailMaxPixelSize,
 };
 
-use super::{Bitmap, ImageError};
+use super::{Bitmap, ImageError, complete};
 
 pub const PIXEL_LAYOUT: u32 =
     CGImageAlphaInfo::PremultipliedLast.0 | CGImageByteOrderInfo::Order32Big.0;
@@ -34,6 +34,7 @@ pub struct Canvas {
 
 /// An opened image file. Nothing is decoded until it is asked for.
 pub struct Source {
+    path: PathBuf,
     source: CFRetained<CGImageSource>,
     index: usize,
     raw_width: u32,
@@ -64,6 +65,7 @@ impl Source {
         };
         match (width, height) {
             (Some(width @ 1..), Some(height @ 1..)) => Ok(Source {
+                path: path.to_path_buf(),
                 source,
                 index,
                 raw_width: width as u32,
@@ -98,6 +100,12 @@ impl Source {
     /// Decodes upright pixels. `scale` is the size the caller will end up with;
     /// large JPEGs are decoded at reduced size when that loses nothing.
     pub fn decode(&self, scale: f64, canvas: Canvas) -> Result<Bitmap, ImageError> {
+        let bytes =
+            std::fs::read(&self.path).map_err(|error| ImageError::new(error.to_string()))?;
+        if !complete::is_complete(&bytes) {
+            return Err(damaged());
+        }
+        drop(bytes);
         let no_cache: (&CFString, &CFType) =
             // SAFETY: reading an ImageIO constant.
             (unsafe { kCGImageSourceShouldCache }, CFBoolean::new(false));
@@ -115,7 +123,7 @@ impl Source {
         // SAFETY: a simple getter.
         let status = unsafe { self.source.status_at_index(self.index) };
         if status != CGImageSourceStatus::StatusComplete {
-            return Err(ImageError::new("The image file is damaged or incomplete"));
+            return Err(damaged());
         }
         Ok(bitmap)
     }
@@ -145,6 +153,10 @@ impl Source {
         .ok_or_else(unreadable)?;
         draw(&image, 1, Canvas { background: None, keep_color_space: false })
     }
+}
+
+fn damaged() -> ImageError {
+    ImageError::new("The image file is damaged or incomplete")
 }
 
 fn unreadable() -> ImageError {

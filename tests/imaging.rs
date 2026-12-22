@@ -162,3 +162,33 @@ fn damaged_files_are_errors() {
     assert!(imaging::read_info(&junk).is_err());
     assert!(imaging::read_preview(&junk, 100).is_err());
 }
+
+/// Every way of cutting a file short must be an error, never a half-grey photo.
+#[test]
+fn files_cut_short_are_errors() {
+    let dir = TempDir::new("cut");
+    let jpeg = output(Format::Jpeg);
+    for name in [
+        "damaged.jpg",
+        "orientation-1.jpg",
+        "p3-exif.jpg",
+        "half-clear.png",
+        "sample.heic",
+        "quad.avif",
+        "quad.webp",
+        "quad.gif",
+        "quad.tiff",
+        "quad.bmp",
+    ] {
+        let whole = std::fs::read(fixture(name)).unwrap();
+        for percent in [50, 90, 99] {
+            let path = dir.0.join(format!("{percent}-{name}"));
+            std::fs::write(&path, &whole[..whole.len() * percent / 100]).unwrap();
+            // 5% also covers large JPEGs being decoded at a reduced size.
+            for size in [Resize::Percent(100.0), Resize::Percent(5.0)] {
+                let result = imaging::convert(&path, size, &jpeg);
+                assert!(result.is_err(), "{percent}% of {name} was accepted at {size:?}");
+            }
+        }
+    }
+}

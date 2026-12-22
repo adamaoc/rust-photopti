@@ -196,7 +196,7 @@ mod tests {
         }
         let found = find_images(std::slice::from_ref(&dir.0), "Opti", Limits::default());
         assert_eq!(names(&found), ["a.png", "b.JPG", "d.heic"]);
-        assert_eq!(found.roots, [dir.0.clone()]);
+        assert_eq!(found.roots, std::slice::from_ref(&dir.0));
         assert!(!found.truncated);
     }
 

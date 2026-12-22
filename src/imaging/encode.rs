@@ -176,7 +176,7 @@ fn exif_block(metadata: &CGImageMetadata) -> Option<Vec<u8>> {
 /// WebP and AVIF store plain colour, so undo the multiplication by alpha.
 fn unmultiplied(pixels: &[u8]) -> Vec<u8> {
     let mut plain = pixels.to_vec();
-    for pixel in plain.chunks_exact_mut(4) {
+    for pixel in plain.as_chunks_mut::<4>().0 {
         let alpha = u32::from(pixel[3]);
         if alpha == 0 || alpha == 255 {
             continue;

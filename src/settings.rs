@@ -10,7 +10,7 @@ use crate::crop::MAX_DIMENSION;
 use crate::imaging::Format;
 
 pub const DEFAULT_OUTPUT: &str = "Opti";
-pub const MAX_PERCENT: u32 = 1000;
+pub const MAX_PERCENT: f64 = 1000.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -20,11 +20,11 @@ pub enum ResizeMode {
     Percent,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Settings {
     pub resize_mode: ResizeMode,
     pub width: u32,
-    pub percent: u32,
+    pub percent: f64,
     pub quality: u8,
     pub format: Format,
     pub background: [u8; 3],
@@ -38,7 +38,7 @@ impl Default for Settings {
         Settings {
             resize_mode: ResizeMode::Width,
             width: 800,
-            percent: 50,
+            percent: 50.0,
             quality: 80,
             format: Format::Jpeg,
             background: [255; 3],
@@ -62,7 +62,7 @@ impl Settings {
                 .filter(|width| (1..=MAX_DIMENSION).contains(width))
                 .unwrap_or(default.width),
             percent: read(json, "percent")
-                .filter(|percent| (1..=MAX_PERCENT).contains(percent))
+                .filter(|percent| (1.0..=MAX_PERCENT).contains(percent))
                 .unwrap_or(default.percent),
             quality: read(json, "quality")
                 .filter(|quality| (1..=100).contains(quality))

@@ -1,6 +1,7 @@
 //! Reads, resizes and writes single images. macOS decodes every input format,
 //! which keeps the app small and gives HEIC support for free.
 
+mod complete;
 mod decode;
 mod encode;
 mod metadata;
