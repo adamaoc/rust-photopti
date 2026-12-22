@@ -155,6 +155,21 @@ fn the_crop_works_from_the_keyboard() {
     wait_for(&mut window, "Cover saved.");
 }
 
+/// VoiceOver presses a control without moving the pointer over it.
+#[test]
+fn photo_buttons_work_with_voiceover() {
+    let dir = TempDir::new("window-voiceover");
+    dir.add("orientation-1.jpg", "a.jpg");
+    dir.add("quad.gif", "b.gif");
+    let mut window = open(SettingsFile::default());
+    window.state_mut().add(vec![dir.0.clone()]);
+    wait_for(&mut window, "2 photos");
+    window.get_by_label("Remove b.gif").click_accesskit();
+    wait_for(&mut window, "Process 1 photo");
+    window.get_by_label("Make cover: a.jpg").click_accesskit();
+    wait_for(&mut window, "Cover crop area");
+}
+
 #[test]
 fn settings_are_remembered() {
     let dir = TempDir::new("window-settings");

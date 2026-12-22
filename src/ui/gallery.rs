@@ -162,13 +162,14 @@ fn tile(
             "Make this the cover"
         });
         close_button = close_button.on_hover_text("Remove from this batch");
-        if star_button.clicked() {
-            session.select(photo);
-            session.edit_cover(photo);
-        }
-        if close_button.clicked() {
-            actions.push(Action::Remove(photo.to_path_buf()));
-        }
+    }
+    // Outside the check above, because VoiceOver presses them without hovering.
+    if star_button.clicked() && !locked {
+        session.select(photo);
+        session.edit_cover(photo);
+    }
+    if close_button.clicked() && !locked {
+        actions.push(Action::Remove(photo.to_path_buf()));
     }
 
     if is_cover {

@@ -22,7 +22,7 @@ use theme::{ACCENT, PANEL, PANEL_WIDTH, TITLE_BAR};
 use widgets::{Icon, Kind, button, icon};
 
 const ADD: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
-const WINDOW_BUTTONS: f32 = 84.0;
+const WINDOW_BUTTONS: f32 = 92.0;
 
 pub struct View {
     boxes: NumberBoxes,
