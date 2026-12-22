@@ -1,5 +1,6 @@
 //! The running app: connects the session, the background workers and the window.
 
+pub mod finder;
 mod pictures;
 mod session;
 mod workers;
@@ -60,6 +61,8 @@ pub struct App {
     view: View,
     settings_file: SettingsFile,
     saved_settings: Settings,
+    /// Sent by Finder, and added once no batch is running.
+    waiting: Vec<PathBuf>,
 }
 
 impl App {
@@ -75,6 +78,7 @@ impl App {
             finished: HashSet::new(),
             settings_file,
             saved_settings: settings,
+            waiting: Vec::new(),
         }
     }
 
@@ -84,6 +88,16 @@ impl App {
             self.session.status = "Wait for this batch to finish before adding photos.".into();
         } else if !inputs.is_empty() {
             self.workers.find(inputs, self.session.settings.output_name.trim().to_string());
+        }
+    }
+
+    /// Adds photos sent by Finder. During a batch they wait for it to finish,
+    /// because the user is in Finder and would miss a message saying no.
+    pub fn open(&mut self, inputs: Vec<PathBuf>) {
+        self.waiting.extend(inputs);
+        if !self.run.is_working() {
+            let inputs = std::mem::take(&mut self.waiting);
+            self.add(inputs);
         }
     }
 
@@ -227,6 +241,7 @@ impl eframe::App for App {
     // Runs even when the window is covered, so a batch keeps reporting.
     fn logic(&mut self, context: &Context, _frame: &mut eframe::Frame) {
         self.receive(context);
+        self.open(finder::take());
     }
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {

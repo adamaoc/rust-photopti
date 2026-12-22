@@ -20,11 +20,12 @@ the same features and a new design. Mac only: macOS decodes the images.
 
 | Path | Holds |
 |------|-------|
-| `src/imaging/` | One image: decode, resize, encode, metadata. The only place with `unsafe` |
+| `src/imaging/` | One image: decode, resize, encode, metadata. All `unsafe` is here or in `finder.rs` |
 | `src/batch/` | Many images: threads, output names, cancelling, the cover |
 | `src/crop.rs` | Cover crop rules, in percentages of the photo |
 | `src/app/session.rs` | What is loaded and chosen, and the rules about it. No drawing |
 | `src/app/workers.rs` | Background threads. They report back with `Message` |
+| `src/app/finder.rs` | Receives files from Finder and the Dock |
 | `src/app/pictures.rs` | Thumbnails and photo sizes, loaded as they scroll into view |
 | `src/ui/` | Drawing. Returns `Action`s and never does slow work |
 | `src/ui/theme.rs` | Every colour, font and spacing value |
@@ -33,7 +34,8 @@ the same features and a new design. Mac only: macOS decodes the images.
 
 - Never change an original, and never overwrite a file. Results are written under a free name.
 - macOS reports success for damaged photos. `src/imaging/complete.rs` checks for files
-  that were cut short. A new input format needs a check there and a line in `files_cut_short_are_errors`.
+  that were cut short. A new input format needs a check there and a line in `files_cut_short_are_errors`. Add its
+  type to `assets/Info.plist` as well, or Finder will not offer the app for it.
 - Every control needs a name for VoiceOver through `widget_info`. The window tests find controls by
   that name. Handle clicks even when the control is only drawn on hover.
 - Settings live in `~/Library/Application Support/Rust-Photopti/settings.json`. A bad value resets

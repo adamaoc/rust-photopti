@@ -15,4 +15,6 @@ plutil -lint "$app/Contents/Info.plist" >/dev/null
 # "-" signs it for this Mac only. Sharing it needs a Developer ID instead.
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
+# Tells Finder which files this build opens.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 echo "$app ($(du -sh "$app" | cut -f1 | tr -d ' '))"

@@ -7,6 +7,7 @@ Resizes and compresses batches of photos on a Mac.
 Drop in photos or folders. Smaller copies go in a new `Opti` folder beside them. The originals are
 never changed, and no existing file is overwritten.
 
+- Open photos from Finder with Open With, or drop photos and folders on the Dock icon
 - Resize to a width or by percent
 - Write JPEG, WebP or AVIF
 - Read JPEG, PNG, WebP, AVIF, HEIC, TIFF, GIF and BMP

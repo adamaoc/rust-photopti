@@ -1,6 +1,8 @@
+use eframe::UserEvent;
 use eframe::egui::ViewportBuilder;
-use rust_photopti::app::App;
+use rust_photopti::app::{App, finder};
 use rust_photopti::settings::SettingsFile;
+use winit::event_loop::EventLoop;
 
 fn main() -> eframe::Result {
     let window = ViewportBuilder::default()
@@ -11,15 +13,22 @@ fn main() -> eframe::Result {
         .with_titlebar_shown(false)
         .with_title_shown(false);
     let options = eframe::NativeOptions { viewport: window, ..Default::default() };
-    // Files given on the command line are added at once, for example by `open`.
+    // Files given on the command line are added at once.
     let inputs = std::env::args_os().skip(1).map(Into::into).collect();
-    eframe::run_native(
+
+    let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
+    finder::listen();
+    let mut app = eframe::create_native(
         "Rust-Photopti",
         options,
         Box::new(|creation| {
+            finder::connect(&creation.egui_ctx);
             let mut app = App::new(&creation.egui_ctx, SettingsFile::in_library());
             app.add(inputs);
             Ok(Box::new(app))
         }),
-    )
+        &event_loop,
+    );
+    event_loop.run_app(&mut app)?;
+    Ok(())
 }

@@ -235,6 +235,24 @@ fn scrolling_stops_at_the_ends_without_a_bounce() {
     assert_eq!(window.get_by_label("59.jpg").rect().bottom(), end);
 }
 
+#[test]
+fn photos_sent_from_finder_during_a_batch_are_added_after_it() {
+    let dir = TempDir::new("window-finder");
+    dir.add("orientation-1.jpg", "first/a.jpg");
+    let later = dir.add("quad.gif", "second/b.gif");
+    let mut window = open(SettingsFile::default());
+    window.state_mut().open(vec![dir.0.join("first")]);
+    wait_for(&mut window, "Process 1 photo");
+
+    window.get_by_label("Process 1 photo").click_accesskit();
+    // The batch has started, and its end is only noticed on a later step.
+    window.step();
+    window.state_mut().open(vec![later]);
+    wait_for(&mut window, "b.gif");
+    wait_for(&mut window, "2 photos");
+    assert!(dir.0.join("first/Opti/a.jpg").exists());
+}
+
 /// VoiceOver presses a control without moving the pointer over it.
 #[test]
 fn photo_buttons_work_with_voiceover() {
