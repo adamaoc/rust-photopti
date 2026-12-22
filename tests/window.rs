@@ -6,11 +6,14 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::TempDir;
-use eframe::egui::{Key, Modifiers, Role, vec2};
+use eframe::egui::{
+    Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, Role, TouchPhase, pos2, vec2,
+};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use rust_photopti::app::App;
-use rust_photopti::imaging;
+use rust_photopti::crop::CropBox;
+use rust_photopti::imaging::{self, Format, Output};
 use rust_photopti::settings::SettingsFile;
 
 type Window = Harness<'static, App>;
@@ -131,15 +134,15 @@ fn the_crop_works_from_the_keyboard() {
     window.state_mut().add(vec![dir.0.clone()]);
     wait_for(&mut window, "1 photo");
     click(&mut window, "Make cover: a.jpg");
-    wait_for(&mut window, "Cover crop area, 5% from left");
+    wait_for(&mut window, "Cover crop area, 13% from left");
     window.run_steps(2);
 
     window.key_press(Key::ArrowRight);
     window.run_steps(3);
-    wait_for(&mut window, "Cover crop area, 6% from left");
+    wait_for(&mut window, "Cover crop area, 14% from left");
     window.key_press_modifiers(Modifiers::SHIFT, Key::ArrowLeft);
     window.run_steps(3);
-    wait_for(&mut window, "Cover crop area, 1% from left");
+    wait_for(&mut window, "Cover crop area, 9% from left");
 
     window.key_press(Key::Escape);
     window.run_steps(3);
@@ -153,6 +156,83 @@ fn the_crop_works_from_the_keyboard() {
     window.key_press(Key::Enter);
     window.run_steps(3);
     wait_for(&mut window, "Cover saved.");
+
+    // Opening a saved cover is not a change, so one Esc is enough to leave.
+    click(&mut window, "Edit cover crop for a.jpg");
+    wait_for(&mut window, "Cover crop area");
+    window.run_steps(3);
+    window.key_press(Key::Escape);
+    window.run_steps(3);
+    wait_for(&mut window, "Edit cover crop for a.jpg");
+}
+
+#[test]
+fn a_new_cover_starts_in_the_chosen_shape() {
+    let dir = TempDir::new("window-shape");
+    // One wide photo and one tall one.
+    let wide = dir.add("orientation-1.jpg", "wide.jpg");
+    let all = CropBox { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
+    let plain =
+        Output { format: Format::Jpeg, quality: 80, background: [255; 3], keep_metadata: false };
+    let tall = imaging::convert_cover(&wide, all, (80, 160), &plain).unwrap();
+    std::fs::write(dir.0.join("tall.jpg"), tall).unwrap();
+    let mut window = open(SettingsFile::default());
+    window.state_mut().add(vec![dir.0.clone()]);
+    wait_for(&mut window, "2 photos");
+    for name in ["wide.jpg", "tall.jpg"] {
+        // Not a mouse click, because the photos move as their shapes load.
+        window.get_by_label(&format!("Make cover: {name}")).click_accesskit();
+        wait_for(&mut window, "Cover crop area");
+        let shape = window.get_by_label_contains("Cover crop area").rect().aspect_ratio();
+        assert!((shape - 16.0 / 9.0).abs() < 0.02, "{name} started at {shape}");
+        window.key_press(Key::Escape);
+        window.run_steps(3);
+        window.key_press(Key::Escape);
+        window.run_steps(3);
+    }
+}
+
+#[test]
+fn scrolling_stops_at_the_ends_without_a_bounce() {
+    let dir = TempDir::new("window-scroll");
+    for index in 0..60 {
+        dir.add("orientation-1.jpg", &format!("{index:02}.jpg"));
+    }
+    let mut window = open(SettingsFile::default());
+    window.state_mut().add(vec![dir.0.clone()]);
+    wait_for(&mut window, "60 photos");
+    wait_for(&mut window, "Remove 00.jpg");
+    std::thread::sleep(Duration::from_millis(100));
+    window.run_steps(3);
+    let start = window.get_by_label("00.jpg").rect().top();
+
+    // Two fingers on a trackpad, pulling down at the top, then far past the end.
+    window.hover_at(pos2(400.0, 400.0));
+    window.run_steps(1);
+    let swipe = |window: &mut Window, phase, distance| {
+        window.event(Event::MouseWheel {
+            unit: MouseWheelUnit::Point,
+            delta: vec2(0.0, distance),
+            phase,
+            source: MouseWheelSource::Trackpad,
+            modifiers: Modifiers::NONE,
+        });
+        window.run_steps(1);
+    };
+    swipe(&mut window, TouchPhase::Start, 0.0);
+    for _ in 0..5 {
+        swipe(&mut window, TouchPhase::Move, 80.0);
+        assert_eq!(window.get_by_label("00.jpg").rect().top(), start);
+    }
+    for _ in 0..60 {
+        swipe(&mut window, TouchPhase::Move, -200.0);
+    }
+    let end = window.get_by_label("59.jpg").rect().bottom();
+    assert!((700.0..820.0).contains(&end), "the last photo ended at {end}");
+    swipe(&mut window, TouchPhase::Move, -200.0);
+    swipe(&mut window, TouchPhase::End, 0.0);
+    window.run_steps(10);
+    assert_eq!(window.get_by_label("59.jpg").rect().bottom(), end);
 }
 
 /// VoiceOver presses a control without moving the pointer over it.

@@ -17,6 +17,7 @@ use eframe::egui::{
 use crate::app::{Action, Pictures, Run, Session, Workers};
 use crate::labels::plural;
 use crate::settings::Settings;
+use gallery::Gallery;
 use panel::NumberBoxes;
 use theme::{ACCENT, PANEL, PANEL_WIDTH, TITLE_BAR};
 use widgets::{Icon, Kind, button, icon};
@@ -26,6 +27,7 @@ const WINDOW_BUTTONS: f32 = 92.0;
 
 pub struct View {
     boxes: NumberBoxes,
+    gallery: Gallery,
 }
 
 /// Lines the red, yellow and green buttons up with the app's own title bar.
@@ -35,7 +37,7 @@ pub fn place_window_buttons(ui: &Ui, frame: &eframe::Frame) {
 
 impl View {
     pub fn new(settings: &Settings) -> Self {
-        View { boxes: NumberBoxes::new(settings) }
+        View { boxes: NumberBoxes::new(settings), gallery: Gallery::default() }
     }
 
     pub fn settings_problem(&self) -> Option<String> {
@@ -65,6 +67,9 @@ impl View {
             if ui.input(|input| input.key_pressed(Key::Escape)) {
                 session.press_escape();
             }
+            if let Some(aspect) = session.cover().and_then(|cover| pictures.aspect(&cover.image)) {
+                session.fit_new_crop(aspect);
+            }
             // Wakes up to take the "press Esc again" message away.
             ui.ctx().request_repaint_after_secs(1.0);
         } else {
@@ -89,7 +94,7 @@ impl View {
                     });
                 }
                 let locked = run.is_working();
-                gallery::show(ui, session, pictures, workers, finished, locked, &mut actions);
+                self.gallery.show(ui, session, pictures, workers, finished, locked, &mut actions);
             }
         });
         if ui.input(|input| !input.raw.hovered_files.is_empty()) {

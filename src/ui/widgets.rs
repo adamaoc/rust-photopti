@@ -166,18 +166,26 @@ pub fn slider(
         }
         ui.visuals_mut().selection.bg_fill = ACCENT;
         let slider_range = range.clone();
-        let slider = egui::Slider::new(value, range).show_value(false).step_by(1.0);
+        // egui rounds the value it is given and calls that a change. It gets a
+        // copy, so only a move by the user counts.
+        let before = value.round().clamp(*range.start(), *range.end());
+        let mut now = before;
+        let slider = egui::Slider::new(&mut now, range).show_value(false).step_by(1.0);
         let low = *slider_range.start();
         let part = |value: f64| ((value - low) / (slider_range.end() - low)) as f32;
         let response = ui.add(slider.handle_shape(egui::style::HandleShape::Circle));
         // The same circle egui uses, drawn over its own in white.
         let radius = response.rect.height() / 2.5;
         let track = response.rect.x_range().shrink(radius);
-        let knob = pos2(egui::lerp(track.min..=track.max, part(*value)), response.rect.center().y);
+        let knob = pos2(egui::lerp(track.min..=track.max, part(now)), response.rect.center().y);
         ui.painter().circle_filled(knob, radius, Color32::WHITE);
-        let (enabled, now) = (ui.is_enabled(), *value);
+        let enabled = ui.is_enabled();
         response.widget_info(|| WidgetInfo::slider(enabled, now, name));
-        response.changed()
+        let moved = now != before;
+        if moved {
+            *value = now;
+        }
+        moved
     })
     .inner
 }

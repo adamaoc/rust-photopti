@@ -53,12 +53,12 @@ impl Workers {
     pub fn new(context: Context) -> Self {
         let (sender, receiver) = channel();
         let workers = Workers { context, sender, receiver, queue: Arc::default(), running: None };
-        for _ in 0..READERS {
+        for reader in 0..READERS {
             let queue = Arc::clone(&workers.queue);
             let reply = workers.replier();
             std::thread::spawn(move || {
                 loop {
-                    let result = match next_task(&queue) {
+                    let result = match next_task(&queue, reader == 0) {
                         Task::Info(path) => {
                             let info = imaging::read_info(&path);
                             Message::Info(path, info)
@@ -172,10 +172,16 @@ fn lock(queue: &Mutex<Queue>) -> std::sync::MutexGuard<'_, Queue> {
     queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn next_task((queue, wake): &(Mutex<Queue>, Condvar)) -> Task {
+/// One reader does photo sizes first. They are quick, and until they are known
+/// the gallery's rows keep changing.
+fn next_task((queue, wake): &(Mutex<Queue>, Condvar), sizes_first: bool) -> Task {
     let mut queue = lock(queue);
     loop {
-        let next = queue.thumbnails.pop_front().or_else(|| queue.infos.pop_front());
+        let next = if sizes_first {
+            queue.infos.pop_front().or_else(|| queue.thumbnails.pop_front())
+        } else {
+            queue.thumbnails.pop_front().or_else(|| queue.infos.pop_front())
+        };
         if let Some(task) = next {
             return task;
         }

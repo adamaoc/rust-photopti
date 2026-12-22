@@ -25,9 +25,7 @@ type CornerDrag = (CropBox, egui::Pos2);
 pub fn show(ui: &mut Ui, session: &mut Session, pictures: &mut Pictures, workers: &Workers) {
     let Some(photo) = session.cover().map(|cover| cover.image.clone()) else { return };
     let texture = pictures.preview(&photo, workers);
-    let aspect = pictures
-        .aspect(&photo)
-        .or_else(|| texture.as_ref().map(|texture| f64::from(texture.aspect_ratio())));
+    let aspect = pictures.aspect(&photo);
 
     let space = ui.available_rect_before_wrap();
     // The title bar strip is free while cropping, so the heading goes there.

@@ -35,6 +35,8 @@ pub struct Session {
 struct CoverEdit {
     previous: Option<Cover>,
     is_new: bool,
+    /// A new crop waits for the photo's shape before its box means anything.
+    needs_fit: bool,
     changed: bool,
     discard_until: Option<Instant>,
 }
@@ -157,7 +159,13 @@ impl Session {
         if is_new {
             self.cover = Some(Cover { image: photo.to_path_buf(), crop: CoverCrop::default() });
         }
-        self.edit = Some(CoverEdit { previous, is_new, changed: false, discard_until: None });
+        self.edit = Some(CoverEdit {
+            previous,
+            is_new,
+            needs_fit: is_new,
+            changed: false,
+            discard_until: None,
+        });
         self.status.clear();
     }
 
@@ -166,6 +174,14 @@ impl Session {
     pub fn crop_mut(&mut self) -> Option<&mut CoverCrop> {
         self.edit.as_ref()?;
         self.cover.as_mut().map(|cover| &mut cover.crop)
+    }
+
+    /// Shapes a new crop box once the photo's shape is known. Later calls do nothing.
+    pub fn fit_new_crop(&mut self, image_aspect: f64) {
+        let (Some(edit), Some(cover)) = (&mut self.edit, &mut self.cover) else { return };
+        if std::mem::take(&mut edit.needs_fit) {
+            cover.crop.fit_to_image(image_aspect);
+        }
     }
 
     pub fn change_crop(&mut self, change: impl FnOnce(&mut CoverCrop)) {

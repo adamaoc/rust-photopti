@@ -70,6 +70,8 @@ pub fn apply(context: &Context) {
         style.spacing.button_padding = Vec2::new(14.0, 8.0);
         style.spacing.interact_size = Vec2::new(36.0, CONTROL_HEIGHT);
         style.spacing.slider_rail_height = 4.0;
+        // Stops at the ends, instead of stretching past them and springing back.
+        style.spacing.scroll.kinetic.rubber_band = false;
         style.spacing.window_margin = Margin::same(12);
         style.interaction.selectable_labels = false;
 

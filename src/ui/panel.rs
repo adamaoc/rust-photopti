@@ -89,7 +89,7 @@ pub fn show(
     });
     egui::Panel::bottom("actions").frame(foot).show_separator_line(true).show(ui, |ui| {
         if cropping {
-            show_crop_actions(ui, session, boxes);
+            show_crop_actions(ui, session, pictures, boxes);
         } else {
             show_batch_actions(ui, session, run, actions);
         }
@@ -352,10 +352,11 @@ fn set_cover_side(session: &mut Session, boxes: &mut NumberBoxes, is_width: bool
     }
 }
 
-fn show_crop_actions(ui: &mut Ui, session: &mut Session, boxes: &NumberBoxes) {
+fn show_crop_actions(ui: &mut Ui, session: &mut Session, pictures: &Pictures, boxes: &NumberBoxes) {
     let full = ui.available_width();
+    let is_ready = session.cover().is_some_and(|cover| pictures.aspect(&cover.image).is_some());
     ui.label(theme::muted("The cover is an extra file, made when you process the photos."));
-    ui.add_enabled_ui(boxes.cover_ok, |ui| {
+    ui.add_enabled_ui(is_ready && boxes.cover_ok, |ui| {
         if button(ui, "Save cover", Kind::Primary, Some(full)).clicked() {
             session.save_cover();
         }
